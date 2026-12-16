@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tortaseempadoes.com.br/sitemap.xml

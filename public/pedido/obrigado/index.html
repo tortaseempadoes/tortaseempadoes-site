@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido | Tortas & Empadões</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/img/logo-peq.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Montserrat:wght@400;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0097B2;--deep:#00596A;--bg:#FBF7F1;--ink:#22201E;--mut:#615A55;--line:#EAE1D5;--ok:#1F8A5B;--warn:#8A4B00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--teal);color:#fff}
+header a{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto;padding:12px 20px;text-decoration:none;color:#fff}
+header img{width:46px;height:46px}
+header b{font-family:'Pinyon Script',cursive;font-weight:400;font-size:28px}
+main{flex:1;max-width:620px;margin:0 auto;padding:40px 20px;width:100%}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:32px 28px;text-align:center}
+.ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;background:#E7F4EE}
+.ic.wait{background:#FFF4E2}
+h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;margin:0 0 10px}
+p{margin:0 0 12px;color:var(--mut)}
+.ref{display:inline-block;font-weight:700;color:var(--deep);background:#E6F4F7;border-radius:999px;padding:6px 14px;margin:6px 0 18px;letter-spacing:.03em}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.btn{display:flex;justify-content:center;align-items:center;min-height:50px;border-radius:999px;font-weight:700;text-decoration:none}
+.btn.p{background:var(--ok);color:#fff}.btn.o{border:2px solid var(--deep);color:var(--deep)}
+.spin{width:28px;height:28px;border:3px solid #F1D9B3;border-top-color:var(--warn);border-radius:50%;animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header><a href="/"><img src="/img/logo-peq.png" alt=""><b>Tortas &amp; Empadões</b></a></header>
+<main>
+ <div class="card" id="card" aria-live="polite">
+  <div class="ic wait" id="ic"><div class="spin" aria-hidden="true"></div></div>
+  <h1 id="tit">Confirmando o pagamento…</h1>
+  <p id="txt">Estamos aguardando a confirmação do PagBank. No Pix, ela costuma chegar em poucos segundos.</p>
+  <div class="ref" id="ref" hidden></div>
+  <div class="btns">
+   <a class="btn p" id="wa" href="https://wa.me/5592993166508" target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>
+   <a class="btn o" href="/">Voltar ao site</a>
+  </div>
+ </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+let ref=q.get('ref')||'';let pagina='principal';
+try{const u=JSON.parse(localStorage.getItem('te_ultimo_pedido')||'null');if(u&&(!ref||u.ref==ref)){ref=ref||u.ref;pagina=u.pagina||pagina}}catch(e){}
+const brl=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const okIcon='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F8A5B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function wa(msg){$('wa').href='https://wa.me/5592993166508?text='+encodeURIComponent(msg)}
+if(ref){$('ref').hidden=false;$('ref').textContent='Pedido '+ref;wa('Olá! Acabei de fazer o pedido '+ref+' pelo site.')}
+let tentativas=0;
+async function verificar(){
+ if(!/^TE-\d{8}-[A-Z0-9]{4,8}$/.test(ref)){$('tit').textContent='Não encontramos o seu pedido';$('txt').textContent='Se você já pagou, fale com a gente no WhatsApp informando o seu nome.';$('ic').innerHTML='';return}
+ let j={};try{const r=await fetch('/api/pedido-status?ref='+encodeURIComponent(ref),{cache:'no-store'});j=await r.json()}catch(e){}
+ if(j.status==='pago'){
+  $('ic').className='ic';$('ic').innerHTML=okIcon;
+  $('tit').textContent='Pagamento confirmado!';
+  $('txt').textContent=(j.pagamento==='sinal'?'Recebemos o sinal de '+brl(j.cobrar)+'. O restante, '+brl(j.total-j.cobrar)+', é acertado com a loja. ':'Recebemos '+brl(j.cobrar)+'. ')+'Seu pedido já está com a nossa equipe. Obrigada pela preferência!';
+  wa('Olá! Paguei o pedido '+ref+' pelo site.');
+  try{localStorage.removeItem(j.pagina==='natal'?'te_natal_cart_v1':'te_cart_v1');localStorage.removeItem('te_ultimo_pedido')}catch(e){}
+  return}
+ tentativas++;
+ if(tentativas>45){$('ic').innerHTML='';$('tit').textContent='Pagamento ainda não confirmado';$('txt').textContent='Se você concluiu o pagamento, a confirmação pode demorar alguns minutos. Guarde o número do pedido e, se precisar, fale com a gente no WhatsApp.';return}
+ setTimeout(verificar,4000)}
+verificar();
+}
+</script>
+</body>
+</html>

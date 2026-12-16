@@ -1,0 +1,14 @@
+{
+  "name": "tortaseempadoes-site",
+  "private": true,
+  "type": "module",
+  "description": "Site de encomendas da Tortas & Empadões, com pagamento pelo PagBank e aviso no WhatsApp.",
+  "scripts": {
+    "build": "node scripts/gerar-catalogo.mjs",
+    "test": "node --test testes/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

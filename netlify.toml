@@ -1,0 +1,14 @@
+# Configuração do site Tortas & Empadões no Netlify.
+[build]
+  publish = "public"
+  command = "node scripts/gerar-catalogo.mjs"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Páginas de pedido e API nunca ficam em cache.
+[[headers]]
+  for = "/pedido/*"
+  [headers.values]
+    Cache-Control = "no-store"
