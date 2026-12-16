@@ -6,6 +6,7 @@ import http from 'node:http';
 
 process.env.TE_ARMAZEM_MEMORIA = '1';
 process.env.PAGBANK_TOKEN = 'token-de-teste';
+process.env.PAGAMENTO_ONLINE = 'sim';
 process.env.PAGBANK_NOTIFICACAO_CHAVE = 'chave-teste';
 process.env.WA_TOKEN = 'wa-teste';
 process.env.WA_PHONE_NUMBER_ID = '123';

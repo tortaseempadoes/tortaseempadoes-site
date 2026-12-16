@@ -157,7 +157,7 @@ footer p{margin:0 0 6px;opacity:.92}
 .send{display:flex;width:100%;justify-content:center;align-items:center;gap:10px;min-height:54px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 .send[aria-disabled=true]{opacity:.55}
 .df small{display:block;text-align:center;color:var(--mut);margin-top:8px;font-size:13px}
-</style>
+[hidden]{display:none!important}</style>
 </head>
 <body data-pagina="natal">
 
@@ -370,6 +370,9 @@ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){link
 document.querySelectorAll('.cat').forEach(s=>io.observe(s));
 dateUI();render();
 }
+</script>
+<script>/* Pagamento online só aparece quando PAGAMENTO_ONLINE=sim no Netlify */
+if(!window.TE_PAGAMENTO_ONLINE){const q=s=>document.querySelector(s);['#pay','.ou'].forEach(s=>{const e=q(s);if(e)e.hidden=true});const sm=q('#send')&&q('#send').nextElementSibling;if(sm&&sm.tagName=='SMALL')sm.hidden=true;const pg=q('#pagto');if(pg&&pg.parentElement)pg.parentElement.hidden=true;const sd=q('#send');if(sd){const t=[...sd.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Enviar pedido pelo WhatsApp'}}
 </script>
 </body>
 </html>

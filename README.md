@@ -20,6 +20,7 @@ Tudo fica em **`dados/catalogo.json`**: produtos do site principal (`principal`)
 | Variável | Para quê | Exemplo |
 | --- | --- | --- |
 | `PAGBANK_TOKEN` | Token da API do PagBank (secreto) | gerado na conta PagBank |
+| `PAGAMENTO_ONLINE` | `sim` mostra o botão "Pagar agora" no site; sem ela, o site só envia pelo WhatsApp. Ligue só depois de configurar o PagBank e o WhatsApp (e publique de novo) | (desligado) |
 | `PAGBANK_AMBIENTE` | `sandbox` para testes, `producao` para valer | `producao` |
 | `PAGBANK_METODOS` | Formas aceitas | `PIX,CREDIT_CARD` (acrescente `DEBIT_CARD` após aprovação do PagBank) |
 | `PAGBANK_PARCELAS_MAX` | Limite de parcelas no crédito (opcional) | `3` |

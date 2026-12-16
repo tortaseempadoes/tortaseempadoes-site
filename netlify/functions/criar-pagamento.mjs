@@ -11,6 +11,7 @@ const nomeItem = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 64);
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { erro: 'Use POST.' });
   let entrada;
+  if (process.env.PAGAMENTO_ONLINE !== 'sim') return json(503, { erro: 'Pagamento online ainda não está ativo. Envie o pedido pelo WhatsApp.' });
   try { entrada = await req.json(); } catch { return json(400, { erro: 'Pedido inválido.' }); }
 
   let pedido;

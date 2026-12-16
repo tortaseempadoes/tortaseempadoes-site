@@ -50,7 +50,7 @@ button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .scroll{overflow-x:auto}html{scroll-padding-top:132px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-</style>
+[hidden]{display:none!important}</style>
 </head>
 <body>
 
@@ -404,6 +404,9 @@ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){link
 document.querySelectorAll('.cat').forEach(s=>io.observe(s));
 render();
 }
+</script>
+<script>/* Pagamento online só aparece quando PAGAMENTO_ONLINE=sim no Netlify */
+if(!window.TE_PAGAMENTO_ONLINE){const q=s=>document.querySelector(s);['#pay','.ou'].forEach(s=>{const e=q(s);if(e)e.hidden=true});const sm=q('#send')&&q('#send').nextElementSibling;if(sm&&sm.tagName=='SMALL')sm.hidden=true;const pg=q('#pagto');if(pg&&pg.parentElement)pg.parentElement.hidden=true;const sd=q('#send');if(sd){const t=[...sd.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Enviar pedido pelo WhatsApp'}}
 </script>
 </body>
 </html>
