@@ -68,6 +68,22 @@ export function montarPedido(entrada, agora = new Date()) {
     return { id: p.id, nome: p.n, detalhe: partes.join(' · '), q, unit, total: Math.round(unit * q * 100) / 100 };
   });
 
+  // Desconto por quantidade (campo "promo" no catálogo): vale sobre o produto, nunca sobre a entrega.
+  const qtdPorId = {};
+  linhas.forEach((l) => { qtdPorId[l.id] = (qtdPorId[l.id] || 0) + l.q; });
+  let desconto = 0;
+  linhas.forEach((l) => {
+    const pr = porId[l.id].promo;
+    if (!pr || qtdPorId[l.id] < pr.min) return;
+    const cheio = l.total;
+    l.unitCheio = l.unit;
+    l.unit = Math.round(l.unit * (100 - pr.pct)) / 100;
+    l.total = Math.round(l.unit * l.q * 100) / 100;
+    l.descontoPct = pr.pct;
+    desconto += cheio - l.total;
+  });
+  desconto = Math.round(desconto * 100) / 100;
+
   const nome = texto(entrada.nome, 80);
   exigir(nome.length >= 2, 'Informe seu nome.');
   const whatsapp = String(entrada.whatsapp || '').replace(/\D/g, '');
@@ -103,7 +119,7 @@ export function montarPedido(entrada, agora = new Date()) {
   const cobrar = pagamento === 'sinal' ? Math.round(total * 50) / 100 : total;
 
   return {
-    pagina, linhas, subtotal, frete, total, pagamento, cobrar,
+    pagina, linhas, subtotal, desconto, frete, total, pagamento, cobrar,
     cliente: { nome, whatsapp }, modo, endereco, data, hora, faixa,
     obs: texto(entrada.obs, 300),
   };

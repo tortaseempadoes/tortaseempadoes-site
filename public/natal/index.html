@@ -129,7 +129,7 @@ footer p{margin:0 0 6px;opacity:.92}
 .db{flex:1;overflow:auto;padding:16px 20px}
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .line b{font-size:15px}.line .o{font-size:13px;color:var(--mut);grid-column:1}
-.line .pr{font-weight:700;text-align:right;grid-row:1;grid-column:2}
+.line .pr{font-weight:700;text-align:right;grid-row:1;grid-column:2}.line .pr s{font-weight:400;color:var(--mut);font-size:13px;margin-right:6px}.line .dc{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--green)}.line .dc.falta{color:var(--mut);font-weight:500}.sum .dcr span:last-child{color:var(--green);font-weight:700}
 .line .ctl{grid-column:1/-1;display:flex;align-items:center;gap:10px}
 .line .rm{border:0;background:none;color:var(--red2);font-weight:600;font-size:14px;min-height:44px;margin-left:auto}
 .fee[hidden]{display:none}.pay{display:flex;width:100%;justify-content:center;align-items:center;gap:10px;min-height:54px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px}.pay:disabled{opacity:.55;cursor:not-allowed}.ou{text-align:center;font-size:12px;color:var(--mut);margin:6px 0 10px}.send{min-height:46px!important;font-size:15px!important;background:transparent!important;color:#1F8A5B!important;border:2px solid #1F8A5B}.dtot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-weight:600}.dtot b{font-size:20px}.dtot span{font-size:14px;color:var(--mut)}.sum .r.sm{font-size:14px;color:var(--mut);margin-bottom:4px}.sum .r.sm span:last-child{font-weight:600;color:var(--ink)}.sum .r.tot{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
@@ -231,9 +231,10 @@ footer p{margin:0 0 6px;opacity:.92}
   <div id="lines"></div>
   <div class="sum">
    <div class="r sm"><span>Produtos</span><span id="sumP">R$ 0,00</span></div>
+   <div class="r sm dcr" id="descR" hidden><span id="descL">Desconto</span><span id="descV"></span></div>
    <div class="r sm"><span id="feeL">Entrega</span><span id="feeV">informe o CEP</span></div>
    <div class="r tot"><span>Total</span><b id="sumT">R$ 0,00</b></div>
-   <div class="fee"><strong>Como confirmar</strong><span>Pague agora pelo site, com sinal de 50% ou valor integral, e a encomenda já chega confirmada. Se preferir, envie pelo WhatsApp e combine o pagamento.</span></div>
+   <div class="fee" id="pagInfo"><strong>Como confirmar</strong><span>Pague agora pelo site, com sinal de 50% ou valor integral, e a encomenda já chega confirmada. Se preferir, envie pelo WhatsApp e combine o pagamento.</span></div>
    <div class="fee" id="feeNote" hidden><strong>Taxa de entrega a combinar</strong><span>Seu bairro não está na nossa tabela. Envie o pedido normalmente: informamos a taxa na confirmação pelo WhatsApp.</span></div>
   </div>
   <form class="f" id="form" novalidate>
@@ -301,11 +302,21 @@ const save=()=>{try{localStorage.setItem('te_natal_cart_v1',JSON.stringify(cart)
 const desc=l=>{const p=byId[l.id],parts=[];if(p.s.length>1)parts.push(p.s[l.s].l+' ('+p.s[l.s].i+')');(p.o||[]).forEach((o,k)=>parts.push(o[0]+': '+o[1][l.o[k]]));return parts.join(' · ')};
 const lineP=l=>byId[l.id].s[l.s].p;
 function addItem(p,st){const l={id:p.id,s:st.s,o:[...st.o],q:st.q};const k=JSON.stringify([l.id,l.s,l.o]);const f=cart.find(c=>JSON.stringify([c.id,c.s,c.o])==k);if(f)f.q+=l.q;else cart.push(l);save();render()}
-const total=()=>cart.reduce((a,l)=>a+lineP(l)*l.q,0);
+const r2=v=>Math.round(v*100)/100;
+const qtdProd=id=>cart.reduce((a,c)=>a+(c.id==id?c.q:0),0);
+const promo=l=>{const pr=byId[l.id].promo;return pr&&qtdProd(l.id)>=pr.min?pr:null};
+const lineB=l=>r2(lineP(l)*l.q);
+const lineT=l=>{const pr=promo(l);return pr?r2(r2(lineP(l)*(1-pr.pct/100))*l.q):lineB(l)};
+const bruto=()=>r2(cart.reduce((a,l)=>a+lineB(l),0));
+const total=()=>r2(cart.reduce((a,l)=>a+lineT(l),0));
+const descontoV=()=>r2(bruto()-total());
+const descProds=()=>[...new Set(cart.filter(promo).map(l=>byId[l.id].n))].join(' e ');
+const descPct=()=>{const l=cart.find(promo);return l?promo(l).pct:0};
+const promoInfo=l=>{const pr=byId[l.id].promo;if(!pr)return '';const q=qtdProd(l.id);return q>=pr.min?`<span class="dc">✓ ${pr.pct}% de desconto aplicado (mais de ${pr.min-1} unidades)</span>`:`<span class="dc falta">${pr.min-q==1?'Falta 1 unidade':'Faltam '+(pr.min-q)+' unidades'} para ganhar ${pr.pct}% de desconto</span>`};
 function render(){const n=cart.reduce((a,l)=>a+l.q,0),t=total();
  $('cartN').textContent=n;$('cartTop').textContent=brl(t);
  $('barN').textContent=n+(n==1?' item':' itens');$('barT').textContent=brl(t);$('bar').classList.toggle('show',n>0&&!$('drawer').classList.contains('on'));
- $('lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line"><b>${esc(byId[l.id].n)}</b><span class="pr">${brl(lineP(l)*l.q)}</span><span class="o">${esc(desc(l))}</span><div class="ctl"><div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="Diminuir">−</button><span>${l.q}</span><button type="button" data-i="${i}" data-d="1" aria-label="Aumentar">+</button></div><button type="button" class="rm" data-r="${i}">Remover</button></div></div>`).join(''):'<div class="empty">Seu carrinho está vazio.<br>Escolha as delícias do Menu de Natal.</div>';
+ $('lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line"><b>${esc(byId[l.id].n)}</b><span class="pr">${promo(l)?`<s>${brl(lineB(l))}</s>`:''}${brl(lineT(l))}</span><span class="o">${esc(desc(l))}</span>${promoInfo(l)}<div class="ctl"><div class="qty"><button type="button" data-i="${i}" data-d="-1" aria-label="Diminuir">−</button><span>${l.q}</span><button type="button" data-i="${i}" data-d="1" aria-label="Aumentar">+</button></div><button type="button" class="rm" data-r="${i}">Remover</button></div></div>`).join(''):'<div class="empty">Seu carrinho está vazio.<br>Escolha as delícias do Menu de Natal.</div>';
  updLink()}
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r!=null)cart.splice(+b.dataset.r,1);else{const l=cart[+b.dataset.i];l.q=Math.max(1,l.q+ +b.dataset.d)}save();render()});
 
@@ -324,7 +335,7 @@ const FRETE_T=window.TE_CATALOGO.frete;
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bdez\b/g,'10').replace(/\bn(ossa)?\.? ?s(enhora|ra)?\.? /g,'nossa senhora ').replace(/[^a-z0-9]+/g,' ').trim();
 const FRETE={};FRETE_T.forEach(([v,l])=>l.split('|').forEach(b=>FRETE[norm(b)]=v));
 const fee=()=>{if(modo=='Retirada')return {v:0,t:'sem taxa (retirada)'};const b=$('bairro').value.trim();if(!b)return {v:null,t:'informe o CEP'};if(!/manaus/.test(norm($('cidade').value)))return {v:null,t:'a combinar'};const v=FRETE[norm(b)];return v==null?{v:null,t:'a combinar'}:{v,t:brl(v)}};
-function updSum(){const f=fee(),p=total();$('sumP').textContent=brl(p);$('feeL').textContent=modo=='Entrega'&&$('bairro').value.trim()?'Entrega ('+$('bairro').value.trim()+')':'Entrega';$('feeV').textContent=f.t;$('sumT').textContent=brl(p+(f.v||0))+(modo=='Entrega'&&f.v==null?' + entrega':'');$('sumT2').textContent=$('sumT').textContent;$('dtotL').textContent=modo=='Entrega'&&f.v!=null?'Total com entrega':'Total';$('feeNote').hidden=!(modo=='Entrega'&&f.v==null&&$('bairro').value.trim())}
+function updSum(){const f=fee(),p=total(),dv=descontoV();$('sumP').textContent=brl(bruto());$('descR').hidden=!(dv>0);if(dv>0){$('descL').textContent=`Desconto ${descPct()}% (${descProds()})`;$('descV').textContent='− '+brl(dv)}$('feeL').textContent=modo=='Entrega'&&$('bairro').value.trim()?'Entrega ('+$('bairro').value.trim()+')':'Entrega';$('feeV').textContent=f.t;$('sumT').textContent=brl(p+(f.v||0))+(modo=='Entrega'&&f.v==null?' + entrega':'');$('sumT2').textContent=$('sumT').textContent;$('dtotL').textContent=modo=='Entrega'&&f.v!=null?'Total com entrega':'Total';$('feeNote').hidden=!(modo=='Entrega'&&f.v==null&&$('bairro').value.trim())}
 
 $('pagto').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pagto=b.dataset.v;$('pagto').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));updPay()});
 $('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.v;$('modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));$('endL').style.display=modo=='Entrega'?'':'none';updLink()});
@@ -354,8 +365,8 @@ const natalWin=v=>v>=`${YEAR}-12-21`&&v<=`${YEAR}-12-25`;
 const revWin=v=>v>=`${YEAR}-12-29`&&v<=`${YEAR+1}-01-01`;
 function dateUI(){const v=$('data').value;const sp=special(v);$('horaL').style.display=sp?'none':'';$('hint').textContent=sp?'Neste dia, entregas e retiradas acontecem das 13h às 17h, sem horário agendado.':''}
 function check(){if(!cart.length)return 'Adicione pelo menos um produto ao carrinho.';if(!$('nome').value.trim())return 'Informe seu nome.';if(modo=='Entrega'){if($('cep').value.replace(/\D/g,'').length<8)return 'Informe o CEP de entrega.';if(!$('rua').value.trim()||!$('bairro').value.trim())return 'Informe a rua e o bairro.';if(!$('num').value.trim())return 'Informe o número da casa.'}const v=$('data').value;if(!v)return 'Escolha a data da encomenda.';if(v<minD)return 'Encomendas precisam de no mínimo 24h de antecedência.';if(natalWin(v)&&today>`${YEAR}-12-20`)return 'As encomendas de Natal foram até 20/12. Fale com a gente no WhatsApp.';if(revWin(v)&&today>`${YEAR}-12-28`)return 'As encomendas de Réveillon foram até 28/12. Fale com a gente no WhatsApp.';return ''}
-function msg(){const L=['Olá! Gostaria de fazer uma encomenda do *Menu de Natal*:',''];cart.forEach(l=>{const ds=desc(l);L.push(`• ${l.q}x ${byId[l.id].n}${ds?' – '+ds:''} — ${brl(lineP(l)*l.q)}`)});
- {const f=fee(),b=$('bairro').value.trim();L.push('',`Produtos: ${brl(total())}`);if(modo=='Entrega')L.push(`Taxa de entrega (${b}): ${f.v==null?'a combinar':brl(f.v)}`);L.push(`*Total: ${brl(total()+(f.v||0))}*${modo=='Entrega'&&f.v==null?' + taxa de entrega':''}`)}L.push('',`Nome: ${$('nome').value.trim()}`);if($('fone').value.trim())L.push(`WhatsApp: ${$('fone').value.trim()}`);L.push(`Recebimento: ${modo}`);if(modo=='Entrega')L.push(`Endereço: ${endTxt()}`);const v=$('data').value;L.push(`Data: ${fmtD(v)}${special(v)?' (das 13h às 17h)':($('hora').value?' às '+$('hora').value:'')}`);if($('obs').value.trim())L.push(`Observações: ${$('obs').value.trim()}`);return L.join('\n')}
+function msg(){const L=['Olá! Gostaria de fazer uma encomenda do *Menu de Natal*:',''];cart.forEach(l=>{const ds=desc(l);L.push(`• ${l.q}x ${byId[l.id].n}${ds?' – '+ds:''} — ${promo(l)?`~${brl(lineB(l))}~ ${brl(lineT(l))} (${promo(l).pct}% de desconto)`:brl(lineT(l))}`)});
+ {const f=fee(),b=$('bairro').value.trim();L.push('',`Produtos: ${brl(bruto())}`);if(descontoV()>0)L.push(`Desconto ${descPct()}% (${descProds()}, mais de 10 unidades): − ${brl(descontoV())}`);if(modo=='Entrega')L.push(`Taxa de entrega (${b}): ${f.v==null?'a combinar':brl(f.v)}`);L.push(`*Total: ${brl(total()+(f.v||0))}*${modo=='Entrega'&&f.v==null?' + taxa de entrega':''}`)}L.push('',`Nome: ${$('nome').value.trim()}`);if($('fone').value.trim())L.push(`WhatsApp: ${$('fone').value.trim()}`);L.push(`Recebimento: ${modo}`);if(modo=='Entrega')L.push(`Endereço: ${endTxt()}`);const v=$('data').value;L.push(`Data: ${fmtD(v)}${special(v)?' (das 13h às 17h)':($('hora').value?' às '+$('hora').value:'')}`);if($('obs').value.trim())L.push(`Observações: ${$('obs').value.trim()}`);return L.join('\n')}
 function updLink(){updSum();updPay();const ok=!check();$('send').setAttribute('aria-disabled',!ok);$('send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(ok?msg():'')}
 $('form').addEventListener('input',()=>{$('err').textContent='';dateUI();saveF();updLink()});
 $('form').addEventListener('submit',e=>e.preventDefault());
@@ -372,7 +383,7 @@ dateUI();render();
 }
 </script>
 <script>/* Pagamento online só aparece quando PAGAMENTO_ONLINE=sim no Netlify */
-if(!window.TE_PAGAMENTO_ONLINE){const q=s=>document.querySelector(s);['#pay','.ou'].forEach(s=>{const e=q(s);if(e)e.hidden=true});const sm=q('#send')&&q('#send').nextElementSibling;if(sm&&sm.tagName=='SMALL')sm.hidden=true;const pg=q('#pagto');if(pg&&pg.parentElement)pg.parentElement.hidden=true;const sd=q('#send');if(sd){const t=[...sd.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Enviar pedido pelo WhatsApp'}}
+if(!window.TE_PAGAMENTO_ONLINE){const q=s=>document.querySelector(s);['#pay','.ou','#pagInfo'].forEach(s=>{const e=q(s);if(e)e.hidden=true});const sm=q('#send')&&q('#send').nextElementSibling;if(sm&&sm.tagName=='SMALL')sm.hidden=true;const pg=q('#pagto');if(pg&&pg.parentElement)pg.parentElement.hidden=true;const sd=q('#send');if(sd){const t=[...sd.childNodes].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Enviar pedido pelo WhatsApp'}}
 </script>
 </body>
 </html>

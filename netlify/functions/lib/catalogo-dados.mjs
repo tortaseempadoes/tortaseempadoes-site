@@ -1436,7 +1436,11 @@ export default {
       ]
      ]
     ],
-    "note": "A partir de 10 unidades tem desconto: consulte no WhatsApp."
+    "note": "Acima de 10 unidades: 10% de desconto (a taxa de entrega não entra no desconto).",
+    "promo": {
+     "min": 11,
+     "pct": 10
+    }
    },
    {
     "cat": "presentes",
@@ -1450,7 +1454,12 @@ export default {
       "i": "13 cm de diâmetro",
       "p": 28
      }
-    ]
+    ],
+    "promo": {
+     "min": 11,
+     "pct": 10
+    },
+    "note": "Acima de 10 unidades: 10% de desconto (a taxa de entrega não entra no desconto)."
    },
    {
     "cat": "presentes",

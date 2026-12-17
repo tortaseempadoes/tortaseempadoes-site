@@ -179,3 +179,22 @@ test('texto do Telegram escapa caracteres especiais do cliente', async () => {
     cliente: { nome: '<b>Zé & Cia</b>', whatsapp: '92 99999-0000' }, linhas: [{ q: 1, nome: 'Bolo', detalhe: '', total: 10 }], data: '2026-12-30', obs: 'a<b' }, 'Pix');
   assert.match(t, /&lt;b&gt;Zé &amp; Cia&lt;\/b&gt;/); assert.match(t, /a&lt;b/);
 });
+
+test('Natal: 10% de desconto acima de 10 unidades de mini chocotone/mini guirlanda, sem mexer na entrega', async () => {
+  const natal = { ...base, pagina: 'natal', data: '2026-12-30', hora: '' };
+  // 11 mini chocotones (6 na caixinha de brigadeiro + 5 no saquinho de ninho) + 3 mini guirlandas (sem desconto: só 3)
+  const r = await criar({ ...natal, itens: [{ id: 'n1', s: 0, o: [0], q: 6 }, { id: 'n1', s: 1, o: [1], q: 5 }, { id: 'n2', s: 0, o: [], q: 3 }] });
+  const j = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(j));
+  // (6x25 + 5x18) com 10% = 135 + 81 = 216; guirlandas 3x28 = 84; entrega Ponta Negra 25 sem desconto
+  assert.equal(j.total, 216 + 84 + 25);
+  const c = checkouts.at(-1);
+  assert.equal(c.items.find((i) => i.reference_id === 'frete').unit_amount, 2500);
+  assert.equal(c.items.find((i) => i.reference_id === 'n1-0').unit_amount, 2250);
+  assert.equal(c.items.find((i) => i.reference_id === 'n2-2').unit_amount, 2800);
+  // exatamente 10 unidades: sem desconto
+  const j10 = await (await criar({ ...natal, itens: [{ id: 'n2', s: 0, o: [], q: 10 }] })).json();
+  assert.equal(j10.total, 10 * 28 + 25);
+  const j11 = await (await criar({ ...natal, itens: [{ id: 'n2', s: 0, o: [], q: 11 }] })).json();
+  assert.equal(j11.total, 11 * 25.2 + 25);
+});

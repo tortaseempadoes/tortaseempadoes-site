@@ -21,7 +21,8 @@ export function textoPedido(ref, p, metodo) {
     `📱 ${foneLink}`,
     '',
     '📦 <b>Itens</b>',
-    ...p.linhas.map((l) => `• ${l.q}x ${h(l.nome)}${l.detalhe ? ' – ' + h(l.detalhe) : ''} — ${brl(l.total)}`),
+    ...p.linhas.map((l) => `• ${l.q}x ${h(l.nome)}${l.detalhe ? ' – ' + h(l.detalhe) : ''} — ${brl(l.total)}${l.descontoPct ? ` (${l.descontoPct}% de desconto)` : ''}`),
+    ...(p.desconto > 0 ? [`🏷️ Desconto aplicado: − ${brl(p.desconto)}`] : []),
     '',
     p.modo === 'Entrega'
       ? `🚚 <b>Entrega</b> (frete ${brl(p.frete)})\n${h(enderecoTexto(p))}`
