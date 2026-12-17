@@ -1,4 +1,4 @@
-// Testes do fluxo de pagamento com PagBank e WhatsApp simulados (nada real é chamado).
+// Testes do fluxo de pagamento com PagBank, Telegram e WhatsApp simulados (nada real é chamado).
 // Rodar: npm test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +11,11 @@ process.env.PAGBANK_NOTIFICACAO_CHAVE = 'chave-teste';
 process.env.WA_TOKEN = 'wa-teste';
 process.env.WA_PHONE_NUMBER_ID = '123';
 process.env.SITE_PUBLICO = 'https://tortaseempadoes.com.br';
+process.env.TELEGRAM_BOT_TOKEN = 'tg-teste';
+process.env.TELEGRAM_CHAT_ID = '111, 222';
 
 const checkouts = []; const pedidosPagBank = {}; const mensagens = []; let falharWhatsApp = false;
+const telegramas = []; let falharTelegram = false;
 let srv;
 before(async () => {
   srv = http.createServer(async (req, res) => {
@@ -33,11 +36,15 @@ before(async () => {
       if (falharWhatsApp) { res.statusCode = 500; return res.end('{"error":{}}'); }
       mensagens.push(j); return res.end('{"messages":[{"id":"wamid.1"}]}');
     }
+    if (req.url === '/bottg-teste/sendMessage') {
+      if (falharTelegram) { res.statusCode = 502; return res.end('{"ok":false,"description":"fora do ar"}'); }
+      telegramas.push(j); return res.end('{"ok":true,"result":{"message_id":1}}');
+    }
     res.statusCode = 404; res.end('{}');
   });
   await new Promise((r) => srv.listen(0, r));
   const url = 'http://127.0.0.1:' + srv.address().port;
-  process.env.PAGBANK_API_URL = url; process.env.WA_API_URL = url;
+  process.env.PAGBANK_API_URL = url; process.env.WA_API_URL = url; process.env.TELEGRAM_API_URL = url;
 });
 after(() => srv.close());
 
@@ -93,9 +100,16 @@ test('pedido pago: confirma no PagBank, avisa a loja uma única vez e mostra sta
   assert.equal((await (await status(j.ref)).json()).status, 'aguardando');
   // Agora pago
   pedidosPagBank.ORDE_1.charges[0].status = 'PAID';
-  const antes = mensagens.length;
+  const antes = mensagens.length; const antesTg = telegramas.length;
   assert.equal(await (await notificar({ id: 'ORDE_1', charges: [{ status: 'PAID' }] })).text(), 'avisado');
   assert.equal(mensagens.length, antes + 1);
+  assert.equal(telegramas.length, antesTg + 2, 'Telegram para os dois ids');
+  assert.deepEqual(telegramas.slice(-2).map((t) => t.chat_id), ['111', '222']);
+  const tg = telegramas.at(-1);
+  assert.equal(tg.parse_mode, 'HTML');
+  assert.match(tg.text, new RegExp(j.ref)); assert.match(tg.text, /PEDIDO PAGO/);
+  assert.match(tg.text, /2x Frango Cremoso – Grande/); assert.match(tg.text, /Ponta Negra/); assert.match(tg.text, /wa\.me\/5592999990000/);
+  assert.match(tg.text, /Sem cebola obrigada/);
   const m = mensagens.at(-1);
   assert.equal(m.to, '5592993166508'); assert.equal(m.type, 'template');
   const params = m.template.components[0].parameters.map((p) => p.text);
@@ -104,7 +118,7 @@ test('pedido pago: confirma no PagBank, avisa a loja uma única vez e mostra sta
   assert.match(params[5], /valor integral\) · Pix$/);
   // PagBank reenvia o mesmo aviso: não duplica a mensagem
   assert.equal(await (await notificar({ id: 'ORDE_1' })).text(), 'já avisado');
-  assert.equal(mensagens.length, antes + 1);
+  assert.equal(mensagens.length, antes + 1); assert.equal(telegramas.length, antesTg + 2);
   const st = await (await status(j.ref)).json();
   assert.equal(st.status, 'pago'); assert.equal(st.nome, undefined, 'status não expõe dados pessoais');
 });
@@ -119,12 +133,14 @@ test('valor pago menor que o pedido não confirma', async () => {
 test('se o WhatsApp falhar, responde erro para o PagBank tentar de novo e depois avisa', async () => {
   const j = await (await criar(base)).json();
   pedidosPagBank.ORDE_3 = { id: 'ORDE_3', reference_id: j.ref, charges: [{ status: 'PAID', amount: { value: Math.round(j.total * 100) }, payment_method: { type: 'CREDIT_CARD' } }] };
-  falharWhatsApp = true;
+  falharWhatsApp = true; const antesTg = telegramas.length;
   assert.equal((await notificar({ id: 'ORDE_3' })).status, 500);
+  assert.equal(telegramas.length, antesTg + 2, 'Telegram saiu mesmo com o WhatsApp fora');
   falharWhatsApp = false;
   const antes = mensagens.length;
   assert.equal(await (await notificar({ id: 'ORDE_3' })).text(), 'avisado');
   assert.equal(mensagens.length, antes + 1);
+  assert.equal(telegramas.length, antesTg + 2, 'nova tentativa não repete o Telegram');
 });
 
 test('Menu de Natal: sinal de 50% e dia 24/12 sem horário', async () => {
@@ -134,4 +150,32 @@ test('Menu de Natal: sinal de 50% e dia 24/12 sem horário', async () => {
   assert.equal(j.total, 135); assert.equal(j.cobrar, 67.5);
   const c = checkouts.at(-1);
   assert.equal(c.items.length, 1); assert.equal(c.items[0].unit_amount, 6750); assert.match(c.items[0].name, /Sinal 50%/);
+});
+
+test('só com Telegram (sem WhatsApp oficial) a loja é avisada; sem nenhum canal, o PagBank tenta de novo', async () => {
+  const wa = [process.env.WA_TOKEN, process.env.WA_PHONE_NUMBER_ID];
+  delete process.env.WA_TOKEN; delete process.env.WA_PHONE_NUMBER_ID;
+  try {
+    const j = await (await criar({ ...base, modo: 'Retirada', obs: '' })).json();
+    pedidosPagBank.ORDE_4 = { id: 'ORDE_4', reference_id: j.ref, charges: [{ status: 'PAID', amount: { value: Math.round(j.total * 100) }, payment_method: { type: 'PIX' } }] };
+    const antes = mensagens.length; const antesTg = telegramas.length;
+    assert.equal(await (await notificar({ id: 'ORDE_4' })).text(), 'avisado');
+    assert.equal(mensagens.length, antes); assert.equal(telegramas.length, antesTg + 2);
+    assert.match(telegramas.at(-1).text, /Retirada na loja/);
+
+    const tgId = process.env.TELEGRAM_CHAT_ID; delete process.env.TELEGRAM_CHAT_ID;
+    const j2 = await (await criar(base)).json();
+    pedidosPagBank.ORDE_5 = { id: 'ORDE_5', reference_id: j2.ref, charges: [{ status: 'PAID', amount: { value: Math.round(j2.total * 100) }, payment_method: { type: 'PIX' } }] };
+    assert.equal((await notificar({ id: 'ORDE_5' })).status, 500);
+    assert.equal((await (await status(j2.ref)).json()).status, 'pago', 'o pagamento fica registrado mesmo sem aviso');
+    process.env.TELEGRAM_CHAT_ID = tgId;
+    assert.equal(await (await notificar({ id: 'ORDE_5' })).text(), 'avisado');
+  } finally { [process.env.WA_TOKEN, process.env.WA_PHONE_NUMBER_ID] = wa; }
+});
+
+test('texto do Telegram escapa caracteres especiais do cliente', async () => {
+  const { textoPedido } = await import('../netlify/functions/lib/telegram.mjs');
+  const t = textoPedido('TE-1', { pagina: 'principal', pagamento: 'integral', cobrar: 10, total: 10, frete: 0, modo: 'Retirada',
+    cliente: { nome: '<b>Zé & Cia</b>', whatsapp: '92 99999-0000' }, linhas: [{ q: 1, nome: 'Bolo', detalhe: '', total: 10 }], data: '2026-12-30', obs: 'a<b' }, 'Pix');
+  assert.match(t, /&lt;b&gt;Zé &amp; Cia&lt;\/b&gt;/); assert.match(t, /a&lt;b/);
 });

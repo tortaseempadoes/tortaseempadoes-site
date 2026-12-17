@@ -357,7 +357,7 @@ $('pay').addEventListener('click',async()=>{const m=check()||(String($('fone').v
  const b=$('pay');b.disabled=true;b.querySelector('span').textContent='Abrindo o PagBank…';
  try{const r=await fetch('/api/criar-pagamento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pagina:PAG,itens:cart.map(l=>({id:l.id,s:l.s,o:l.o||[],x:l.x||[],q:l.q})),nome:$('nome').value,whatsapp:$('fone').value,modo,endereco:{cep:$('cep').value,rua:$('rua').value,num:$('num').value,comp:$('comp').value,bairro:$('bairro').value,cidade:$('cidade').value},data:$('data').value,hora:$('hora').value,obs:$('obs').value,pagamento:pagto})});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.url)throw new Error(j.erro||'Não foi possível iniciar o pagamento.');
-  try{localStorage.setItem('te_ultimo_pedido',JSON.stringify({ref:j.ref,pagina:PAG}))}catch(e){}location.href=j.url}
+  try{localStorage.setItem('te_ultimo_pedido',JSON.stringify({ref:j.ref,pagina:PAG,resumo:msg().split('\n').slice(2).join('\n')}))}catch(e){}location.href=j.url}
  catch(e){$('err').textContent=e.message;updPay()}});
 
 const FRETE_T=window.TE_CATALOGO.frete;

@@ -25,12 +25,24 @@ Tudo fica em **`dados/catalogo.json`**: produtos do site principal (`principal`)
 | `PAGBANK_METODOS` | Formas aceitas | `PIX,CREDIT_CARD` (acrescente `DEBIT_CARD` após aprovação do PagBank) |
 | `PAGBANK_PARCELAS_MAX` | Limite de parcelas no crédito (opcional) | `3` |
 | `PAGBANK_NOTIFICACAO_CHAVE` | Texto aleatório que protege o endereço de notificação | qualquer texto longo |
+| `TELEGRAM_BOT_TOKEN` | Token do bot criado no @BotFather (secreto) | `123456:ABC...` |
+| `TELEGRAM_CHAT_ID` | Quem recebe o aviso; vários separados por vírgula. Cada pessoa aperta "Iniciar" no bot antes | `123456789` |
 | `WA_TOKEN` | Token permanente do WhatsApp Cloud API (secreto) | gerado na Meta |
 | `WA_PHONE_NUMBER_ID` | ID do número remetente no WhatsApp Cloud API | número da Meta |
 | `WA_DESTINO` | WhatsApp da loja que recebe os avisos | `5592993166508` |
 | `WA_TEMPLATE` | Nome do modelo aprovado na Meta | `pedido_pago_site` |
 | `WA_IDIOMA` | Idioma do modelo | `pt_BR` |
 | `SITE_PUBLICO` | Endereço do site | `https://tortaseempadoes.com.br` |
+
+## Aviso pelo Telegram (sem Facebook)
+
+1. No Telegram, abra o **@BotFather**, envie `/newbot`, escolha um nome (ex.: "Pedidos Tortas & Empadões") e um usuário terminado em `bot`. Ele devolve o token: cole no Netlify como segredo `TELEGRAM_BOT_TOKEN`.
+2. Abra o bot criado e aperte **Iniciar** (cada pessoa que vai receber os avisos faz isso).
+3. Descubra o seu id numérico com o **@userinfobot** (envie qualquer mensagem; ele responde o "Id"). Coloque em `TELEGRAM_CHAT_ID` (vários ids separados por vírgula).
+
+Com Telegram e WhatsApp configurados, a loja recebe pelos dois; basta um deles para funcionar. Se o pagamento for confirmado e nenhum aviso sair, o pedido fica registrado como pago e o PagBank tenta de novo.
+
+Depois do pagamento, a página de confirmação também oferece ao cliente o botão "Enviar meu pedido pago no WhatsApp", com o resumo do pedido.
 
 ## Modelo de mensagem para criar na Meta (categoria Utilidade, português do Brasil)
 

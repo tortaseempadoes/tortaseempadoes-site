@@ -40,6 +40,7 @@ p{margin:0 0 12px;color:var(--mut)}
   <p id="txt">Estamos aguardando a confirmação do PagBank. No Pix, ela costuma chegar em poucos segundos.</p>
   <div class="ref" id="ref" hidden></div>
   <div class="btns">
+   <p id="dica" hidden style="font-size:14px;margin:0">Toque no botão abaixo para mandar o resumo do pedido no WhatsApp da loja.</p>
    <a class="btn p" id="wa" href="https://wa.me/5592993166508" target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>
    <a class="btn o" href="/">Voltar ao site</a>
   </div>
@@ -49,8 +50,8 @@ p{margin:0 0 12px;color:var(--mut)}
 {
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
-let ref=q.get('ref')||'';let pagina='principal';
-try{const u=JSON.parse(localStorage.getItem('te_ultimo_pedido')||'null');if(u&&(!ref||u.ref==ref)){ref=ref||u.ref;pagina=u.pagina||pagina}}catch(e){}
+let ref=q.get('ref')||'';let pagina='principal';let resumo='';
+try{const u=JSON.parse(localStorage.getItem('te_ultimo_pedido')||'null');if(u&&(!ref||u.ref==ref)){ref=ref||u.ref;pagina=u.pagina||pagina;resumo=u.resumo||''}}catch(e){}
 const brl=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const okIcon='<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F8A5B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function wa(msg){$('wa').href='https://wa.me/5592993166508?text='+encodeURIComponent(msg)}
@@ -63,7 +64,7 @@ async function verificar(){
   $('ic').className='ic';$('ic').innerHTML=okIcon;
   $('tit').textContent='Pagamento confirmado!';
   $('txt').textContent=(j.pagamento==='sinal'?'Recebemos o sinal de '+brl(j.cobrar)+'. O restante, '+brl(j.total-j.cobrar)+', é acertado com a loja. ':'Recebemos '+brl(j.cobrar)+'. ')+'Seu pedido já está com a nossa equipe. Obrigada pela preferência!';
-  wa('Olá! Paguei o pedido '+ref+' pelo site.');
+  wa('Olá! Paguei pelo site o pedido '+ref+' ('+(j.pagamento==='sinal'?'sinal de '+brl(j.cobrar):brl(j.cobrar))+').'+(resumo?'\n\n'+resumo:''));$('wa').textContent='Enviar meu pedido pago no WhatsApp';$('dica').hidden=false;
   try{localStorage.removeItem(j.pagina==='natal'?'te_natal_cart_v1':'te_cart_v1');localStorage.removeItem('te_ultimo_pedido')}catch(e){}
   return}
  tentativas++;
