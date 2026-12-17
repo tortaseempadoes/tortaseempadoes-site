@@ -1436,10 +1436,10 @@ export default {
       ]
      ]
     ],
-    "note": "Acima de 10 unidades: 10% de desconto (a taxa de entrega não entra no desconto).",
+    "note": "Acima de 10 unidades: 5% de desconto (a taxa de entrega não entra no desconto).",
     "promo": {
      "min": 11,
-     "pct": 10
+     "pct": 5
     }
    },
    {
@@ -1457,9 +1457,9 @@ export default {
     ],
     "promo": {
      "min": 11,
-     "pct": 10
+     "pct": 5
     },
-    "note": "Acima de 10 unidades: 10% de desconto (a taxa de entrega não entra no desconto)."
+    "note": "Acima de 10 unidades: 5% de desconto (a taxa de entrega não entra no desconto)."
    },
    {
     "cat": "presentes",
