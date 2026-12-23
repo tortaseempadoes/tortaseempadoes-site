@@ -484,7 +484,7 @@ function updLink(){updSum();updPay();const ok=!check();$('send').setAttribute('a
 $('form').addEventListener('input',()=>{$('err').textContent='';saveF();updLink()});
 $('form').addEventListener('submit',e=>e.preventDefault());
 // Cópia do pedido por e-mail (FormSubmit). O WhatsApp continua igual.
-const EMAIL_PEDIDOS='tortas_empadoes20@yahoo.com', EMAIL_COPIAS=['primeiroforno@muse.ai']; // EMAIL_COPIAS: outros e-mails que recebem cópia
+const EMAIL_PEDIDOS='empadoesetortas20@gmail.com', EMAIL_COPIAS=['tortas_empadoes20@yahoo.com','primeiroforno@muse.ai']; // EMAIL_COPIAS: outros e-mails que recebem cópia
 function pedidoEmail(){const f=fee(),nome=$('nome').value.trim(),v=$('data').value,hora=$('hora').value?' às '+$('hora').value:'',quando=`${fmtD(v)}${hora}`;
  const o={_subject:`Tortas & Empadões — novo pedido (Cardápio) — ${nome} — ${modo} em ${quando}`,_template:'table',_captcha:'false',
   'Origem':'tortaseempadoes.com.br — Cardápio','Cliente':nome,'WhatsApp da cliente':$('fone').value.trim()||'—',
