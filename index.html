@@ -483,7 +483,21 @@ function msg(){const L=['Olá! Gostaria de fazer uma encomenda pelo site:',''];c
 function updLink(){updSum();updPay();const ok=!check();$('send').setAttribute('aria-disabled',!ok);$('send').href='https://wa.me/'+WA+'?text='+encodeURIComponent(ok?msg():'')}
 $('form').addEventListener('input',()=>{$('err').textContent='';saveF();updLink()});
 $('form').addEventListener('submit',e=>e.preventDefault());
-$('send').addEventListener('click',e=>{const m=check();if(m){e.preventDefault();$('err').textContent=m}});
+// Cópia do pedido por e-mail (FormSubmit). O WhatsApp continua igual.
+const EMAIL_PEDIDOS='tortas_empadoes20@yahoo.com', EMAIL_COPIAS=[]; // EMAIL_COPIAS: outros e-mails que recebem cópia
+function pedidoEmail(){const f=fee(),nome=$('nome').value.trim(),v=$('data').value,hora=$('hora').value?' às '+$('hora').value:'',quando=`${fmtD(v)}${hora}`;
+ const o={_subject:`Tortas & Empadões — novo pedido (Cardápio) — ${nome} — ${modo} em ${quando}`,_template:'table',_captcha:'false',
+  'Origem':'tortaseempadoes.com.br — Cardápio','Cliente':nome,'WhatsApp da cliente':$('fone').value.trim()||'—',
+  'Itens':cart.map(l=>{const ds=desc(l);return `${l.q}x ${byId[l.id].n}${ds?' – '+ds:''} — ${brl(lineP(l)*l.q)}`}).join('\n'),
+  'Produtos':brl(total())};
+ 
+ if(modo=='Entrega')o['Taxa de entrega']=`${f.v==null?'a combinar':brl(f.v)} (${$('bairro').value.trim()})`;
+ o['Total']=brl(total()+(f.v||0))+(modo=='Entrega'&&f.v==null?' + taxa de entrega':'');
+ o['Recebimento']=modo;o['Data e hora']=quando;if(modo=='Entrega')o['Endereço de entrega']=endTxt();
+ o['Pagamento']='Combinado na conversa do WhatsApp';o['Observações']=$('obs').value.trim()||'—';
+ o['Mensagem enviada no WhatsApp']=msg();if(EMAIL_COPIAS.length)o._cc=EMAIL_COPIAS.join(',');return o}
+function enviarCopia(){if(!EMAIL_PEDIDOS)return;try{fetch('https://formsubmit.co/ajax/'+EMAIL_PEDIDOS,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(pedidoEmail())}).catch(()=>{})}catch(e){}}
+$('send').addEventListener('click',e=>{const m=check();if(m){e.preventDefault();$('err').textContent=m}else enviarCopia()});
 
 const open=v=>{$('drawer').classList.toggle('on',v);$('scrim').classList.toggle('on',v);$('drawer').setAttribute('aria-hidden',!v);document.body.style.overflow=v?'hidden':'';if(v)$('closeCart').focus();render()};
 $('openCart').onclick=()=>open(true);$('bar').onclick=()=>open(true);$('closeCart').onclick=()=>open(false);$('scrim').onclick=()=>open(false);
