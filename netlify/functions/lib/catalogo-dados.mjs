@@ -115,7 +115,7 @@ export default {
     "n": "Pudins",
     "img": "pudim.jpg",
     "tag": "Extremamente deliciosos",
-    "d": "Tamanho único, serve até 15 fatias."
+    "d": "Pudim de leite em dois tamanhos e pudim de pistache para até 15 fatias."
    },
    {
     "id": "centos",
@@ -1276,9 +1276,14 @@ export default {
     "d": "Receita de casa de vó",
     "s": [
      {
-      "l": "Único",
-      "i": "Serve até 15 fatias",
-      "p": 80
+      "l": "Pequeno",
+      "i": "",
+      "p": 50
+     },
+     {
+      "l": "Grande",
+      "i": "",
+      "p": 100
      }
     ]
    },
