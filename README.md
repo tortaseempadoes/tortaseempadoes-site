@@ -15,6 +15,10 @@ O envio pelo WhatsApp sem pagamento continua disponível no carrinho.
 
 Tudo fica em **`dados/catalogo.json`**: produtos do site principal (`principal`), do Menu de Natal (`natal`, com os prazos em `regras`) e a tabela de frete por bairro (`frete`). Ao publicar, `scripts/gerar-catalogo.mjs` gera os arquivos usados pelas páginas e pelo servidor.
 
+## Aviso de recesso
+
+A data fica em **`public/recesso.js`** (`RECESSO_ATE` e `RECESSO_TXT`). Até o fim desse dia, no horário de Manaus, o site mostra o aviso e não aceita pedidos; no dia seguinte volta ao normal sozinho.
+
 ## Variáveis de ambiente (Netlify → Site configuration → Environment variables)
 
 | Variável | Para quê | Exemplo |
